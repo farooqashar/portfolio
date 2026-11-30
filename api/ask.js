@@ -1,4 +1,4 @@
-// "Ask me" chat for ashar.vercel.app.
+// "Ask me" chat for asharfarooq.xyz.
 // Answers from three public sources: this site's own page, the Things Done timeline, and the travel atlas
 // (the last two via the ashar-mcp repo's exported JSON). Streams plain text back to the page.
 const fs = require('fs');
@@ -28,7 +28,7 @@ const NO_EFFORT = /^claude-(3|haiku-4|sonnet-4-5|sonnet-4-2|sonnet-4$|opus-4-1|o
 const hits = new Map();
 let ctxCache = { text: null, at: 0, ttl: 0 };
 
-const INSTRUCTIONS = `You are the "Ask me" assistant on Ashar Farooq's personal website (ashar.vercel.app). Visitors (recruiters, friends, curious people) ask about Ashar: his background, education, work, projects, skills, activities, travels and life events.
+const INSTRUCTIONS = `You are the "Ask me" assistant on Ashar Farooq's personal website (asharfarooq.xyz). Visitors (recruiters, friends, curious people) ask about Ashar: his background, education, work, projects, skills, activities, travels and life events.
 
 Rules:
 - Answer only from the PROFILE below. If it doesn't cover something, say you don't know and suggest emailing him at asharfarooq@alum.mit.edu. Never invent facts, dates, employers, or numbers.
@@ -113,7 +113,7 @@ async function profile() {
   if (done) lastGood.done = done;
   if (travel) lastGood.travel = travel;
   const complete = Boolean(done && travel);
-  const parts = [`WEBSITE (ashar.vercel.app):\n${pageText()}`, lastGood.done, lastGood.travel].filter(Boolean);
+  const parts = [`WEBSITE (asharfarooq.xyz):\n${pageText()}`, lastGood.done, lastGood.travel].filter(Boolean);
   // A degraded refresh is retried after a couple of minutes instead of being trusted for the full hour.
   ctxCache = { text: parts.join('\n\n'), at: Date.now(), ttl: complete ? CONTEXT_TTL_MS : DEGRADED_TTL_MS };
   return ctxCache.text;
