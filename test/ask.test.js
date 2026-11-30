@@ -1,4 +1,4 @@
-// Tests for api/ask.js. Run with `node --test test/` from the repository root.
+// Tests for api/ask.js. Run with `node --test` (or `node --test test/*.test.js`) from the repository root.
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
