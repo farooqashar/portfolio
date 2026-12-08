@@ -31,3 +31,9 @@
 - Files in this repo do not all share one line ending (at the time of writing `assets/js/main.js` is CRLF, `index.html` and `assets/css/style.css` are LF). Check a file with `file <path>` before editing and keep its existing endings.
 - When editing with Python, open files with `newline=""` (or in binary mode) so CRLF is not rewritten, and use `\r\n` in replacement text for CRLF files.
 - Before committing, run `git diff --stat` and check it only counts the lines you changed, not the whole file.
+
+## Writing instructions (AGENTS.md, README.md, code comments)
+
+- Before committing a shell command to AGENTS.md, README.md or a code comment, run it exactly as written, in the order the text gives, in one shell started from the directory it names (the repository root unless it says otherwise). Put the commands and their results in the PR description. A command suggested in the issue is not verified: if it fails, write the one that works and say in the PR why it differs.
+- Before committing a rule about existing markup or layout (for example a bullet under `## Editing index.html`), check it against the current `index.html` and the rendered page at 1440px and 390px. Name in the PR any existing item the rule would flag. If the rule flags a layout that is fine by design, fix the rule, not the page.
+- This applies to documentation-only PRs too: "no layout change, so no browser check" does not cover a new layout rule.
