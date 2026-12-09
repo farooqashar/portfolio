@@ -142,8 +142,31 @@
   window.addEventListener("load", () => {
     let portfolioContainer = select(".portfolio-container");
     if (portfolioContainer) {
+      let portfolioItems = select(".portfolio-container .portfolio-item", true);
+
+      // fitRows starts each row below the tallest card of the row before, so
+      // give the cards that will share a row the same height first.
+      let equalizeCardRows = function(filter) {
+        let wraps = portfolioItems.map(item => item.querySelector(".portfolio-wrap"));
+        wraps.forEach(wrap => (wrap.style.minHeight = ""));
+        let shown = portfolioItems.filter(item => filter === "*" || item.matches(filter));
+        if (!shown.length) return;
+        // Isotope hides filtered-out cards with display: none; show them for measuring
+        let displays = shown.map(item => item.style.display);
+        shown.forEach(item => (item.style.display = ""));
+        let perRow = Math.max(1, Math.round(portfolioContainer.clientWidth / shown[0].offsetWidth));
+        for (let i = 0; i < shown.length; i += perRow) {
+          let rowWraps = shown.slice(i, i + perRow).map(item => item.querySelector(".portfolio-wrap"));
+          let tallest = Math.max(...rowWraps.map(wrap => wrap.offsetHeight));
+          if (rowWraps.length > 1) rowWraps.forEach(wrap => (wrap.style.minHeight = tallest + "px"));
+        }
+        shown.forEach((item, i) => (item.style.display = displays[i]));
+      };
+
+      equalizeCardRows("*");
       let portfolioIsotope = new Isotope(portfolioContainer, {
-        itemSelector: ".portfolio-item"
+        itemSelector: ".portfolio-item",
+        layoutMode: "fitRows"
       });
       portfolioIsotope.on("arrangeComplete", function() {
         AOS.refresh();
@@ -163,12 +186,24 @@
           this.classList.add("filter-active");
           this.setAttribute("aria-pressed", "true");
 
+          let filter = this.getAttribute("data-filter");
+          equalizeCardRows(filter);
           portfolioIsotope.arrange({
-            filter: this.getAttribute("data-filter")
+            filter: filter
           });
         },
         true
       );
+
+      // Card text rewraps when the width changes, so even out the rows again
+      let resizeTimer;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          equalizeCardRows(portfolioIsotope.options.filter || "*");
+          portfolioIsotope.layout();
+        }, 150);
+      });
     }
   });
 
