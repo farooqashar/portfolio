@@ -802,6 +802,9 @@ section {
 }
 
 .portfolio .portfolio-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 15px 20px 20px 20px;
 }
 
@@ -834,6 +837,8 @@ section {
   background: #0f7eb1;
   border-radius: 4px;
   transition: 0.3s;
+  align-self: flex-start;
+  margin-top: auto;
 }
 
 .portfolio .portfolio-info .portfolio-link:hover {
