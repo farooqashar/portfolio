@@ -207,7 +207,7 @@ test('a store outage fails closed', async (t) => {
   const handler = load();
   const calls = stubFetch(answer('end_turn'));
   const inner = global.fetch;
-  global.fetch = async (url, opts) => (String(url).startsWith(STORE) ? new Response('down', { status: 500 }) : inner(url, opts));
+  global.fetch = async (url, opts) => (new URL(url).origin === STORE ? new Response('down', { status: 500 }) : inner(url, opts));
   t.mock.method(console, 'error', () => {});
   const { status } = await ask(handler);
   assert.strictEqual(status, 503);
