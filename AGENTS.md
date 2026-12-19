@@ -23,7 +23,9 @@
 
 - `api/ask.js` ends every streamed answer with exactly one marker. It sends `DONE_MARK` only when `message_stop` arrived, nothing failed, and `stop_reason` is in `COMPLETE_STOPS` (`end_turn`, `stop_sequence`). Otherwise it sends `FAIL_MARK`, including for an early end of stream, `max_tokens` and `refusal`.
 - Never treat reaching the end of the stream as success by itself.
-- The marker values are copied in `api/ask.js`, `assets/js/ask.js` and `test/ask.test.js`, so change all three together.
+- A finished answer is `text + SIG_MARK + signature + DONE_MARK`. The signature is an HMAC over the question and the answer, and the page sends it back as `sig` on that assistant turn. The server drops any assistant turn without a valid signature, together with the question before it.
+- The marker values (`DONE_MARK`, `FAIL_MARK`, `SIG_MARK`) are copied in `api/ask.js`, `assets/js/ask.js` and `test/ask.test.js`, so change all three together.
+- Every paid call must pass the shared Redis counters (per-IP limit and the global `ASK_DAILY_LIMIT`). Keep the function failing closed (503) when the store is not configured or unavailable.
 - After changing `api/ask.js`, run `node --test` from the repository root. It needs no install (there is no `package.json`). Do not use `node --test test/`, which runs no tests on Node 22+. Report the pass/fail counts in the PR.
 
 ## Line endings

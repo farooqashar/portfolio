@@ -25,7 +25,7 @@ No build step or `package.json`. Serve the repository root:
 python3 -m http.server 8000   # http://localhost:8000
 ```
 
-The "Ask me" chat needs the `/api/ask` function, which only runs on Vercel (or `vercel dev`) with `ANTHROPIC_API_KEY` set. Optional: `ANTHROPIC_MODEL`, `ANTHROPIC_BASE_URL`, `ASHAR_DATA_BASE`.
+The "Ask me" chat needs the `/api/ask` function, which only runs on Vercel (or `vercel dev`) with `ANTHROPIC_API_KEY` set and a shared Upstash Redis store (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, or the `KV_REST_API_URL` and `KV_REST_API_TOKEN` that Vercel's Upstash integration sets). Without the store the function returns 503 and never calls Anthropic. The store holds the per-IP limit (20 questions per 10 minutes) and a global daily cap shared by every instance (`ASK_DAILY_LIMIT`, default 300). Optional: `ANTHROPIC_MODEL`, `ANTHROPIC_BASE_URL`, `ASHAR_DATA_BASE`, `ASK_HISTORY_SECRET` (signs answers so the page cannot forge assistant turns; defaults to a key derived from `ANTHROPIC_API_KEY`).
 
 Tests for `api/ask.js` (Node's built-in test runner, no install needed):
 

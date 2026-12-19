@@ -1,6 +1,7 @@
 // "Ask me" chat for asharfarooq.xyz.
 // Answers from three public sources: this site's own page, the Things Done timeline, and the travel atlas
 // (the last two via the ashar-mcp repo's exported JSON). Streams plain text back to the page.
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -8,8 +9,14 @@ const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const MAX_TOKENS = 3000; // thinking shares this budget with the answer
 const MAX_TURNS = 10;
 const MAX_CHARS = 500;
-const RATE_LIMIT = 20; // per IP per window, best effort (per serverless instance)
+const MAX_ANSWER_CHARS = 4000;
+const RATE_LIMIT = 20; // per IP per window
 const WINDOW_MS = 10 * 60 * 1000;
+// Upper bound on paid calls per UTC day across every instance and IP, so total spend is capped.
+const DAILY_LIMIT = Math.max(0, Number(process.env.ASK_DAILY_LIMIT) || 300);
+// Counters live in Upstash Redis (or Vercel KV, which uses the same REST API) so every instance shares them.
+const STORE_URL = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').replace(/\/+$/, '');
+const STORE_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
 const DATA_BASE = process.env.ASHAR_DATA_BASE || 'https://raw.githubusercontent.com/farooqashar/ashar-mcp/main/data/';
 const CONTEXT_TTL_MS = 60 * 60 * 1000;
 const DEGRADED_TTL_MS = 2 * 60 * 1000;
@@ -21,11 +28,12 @@ const UPSTREAM_TIMEOUT_MS = 25 * 1000; // below the function's 30s maxDuration
 const COMPLETE_STOPS = new Set(['end_turn', 'stop_sequence']);
 const DONE_MARK = '\u0000OK';
 const FAIL_MARK = '\u0000ERR';
+// A finished answer carries its signature just before DONE_MARK, so the page can send it back with the history.
+const SIG_MARK = '\u0000SIG';
 
 // Older models reject output_config.effort, and ANTHROPIC_MODEL can select one.
 const NO_EFFORT = /^claude-(3|haiku-4|sonnet-4-5|sonnet-4-2|sonnet-4$|opus-4-1|opus-4-2|opus-4$)/;
 
-const hits = new Map();
 let ctxCache = { text: null, at: 0, ttl: 0 };
 
 const INSTRUCTIONS = `You are the "Ask me" assistant on Ashar Farooq's personal website (asharfarooq.xyz). Visitors (recruiters, friends, curious people) ask about Ashar: his background, education, work, projects, skills, activities, travels and life events.
@@ -119,21 +127,69 @@ async function profile() {
   return ctxCache.text;
 }
 
-let lastSweep = 0;
-function limited(ip) {
+// Runs commands as one Upstash REST pipeline; returns each command's result.
+async function redis(commands) {
+  const r = await fetch(`${STORE_URL}/pipeline`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${STORE_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify(commands),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!r.ok) throw new Error(`store: ${r.status}`);
+  const out = await r.json();
+  return out.map((x) => {
+    if (x.error) throw new Error(`store: ${x.error}`);
+    return x.result;
+  });
+}
+
+// Fixed-window counter shared by every instance: true while the count stays within max.
+async function allow(key, ttlSeconds, max) {
+  const [, count] = await redis([['SET', key, 0, 'EX', ttlSeconds, 'NX'], ['INCR', key]]);
+  return Number(count) <= max;
+}
+
+// Per-IP limit first, so one caller over its limit does not use up the global budget.
+async function limit(ip) {
   const now = Date.now();
-  if (now - lastSweep > 60 * 1000) {
-    lastSweep = now;
-    for (const [key, list] of hits) if (!list.length || now - list[list.length - 1] >= WINDOW_MS) hits.delete(key);
+  if (!(await allow(`ask:ip:${ip}:${Math.floor(now / WINDOW_MS)}`, Math.ceil(WINDOW_MS / 1000), RATE_LIMIT))) return 'ip';
+  if (!(await allow(`ask:day:${new Date(now).toISOString().slice(0, 10)}`, 2 * 24 * 60 * 60, DAILY_LIMIT))) return 'day';
+  return null;
+}
+
+// Assistant turns come back from the browser, so each must carry the signature this function gave
+// the answer, bound to the question it answered. Anything else is a forged turn and is dropped.
+function historyKey() {
+  return crypto.createHmac('sha256', process.env.ASK_HISTORY_SECRET || process.env.ANTHROPIC_API_KEY).update('ask-history-v1').digest();
+}
+function sign(question, answer) {
+  return crypto.createHmac('sha256', historyKey()).update(JSON.stringify([question, answer])).digest('hex');
+}
+function signedBy(question, answer, sig) {
+  if (typeof sig !== 'string' || !/^[0-9a-f]{64}$/.test(sig)) return false;
+  return crypto.timingSafeEqual(Buffer.from(sign(question, answer), 'hex'), Buffer.from(sig, 'hex'));
+}
+
+// Keeps user turns and the assistant turns this function signed. A forged or unsigned answer is
+// dropped together with the question before it, so the history still alternates user/assistant.
+function cleanHistory(raw) {
+  const out = [];
+  for (const m of Array.isArray(raw) ? raw : []) {
+    if (!m || typeof m.content !== 'string') continue;
+    if (m.role === 'user') {
+      const content = m.content.slice(0, MAX_CHARS).trim();
+      if (!content) continue; // blank check after truncation, so whitespace-only text never goes upstream
+      if (out.length && out[out.length - 1].role === 'user') out.pop(); // an unanswered question
+      out.push({ role: 'user', content });
+    } else if (m.role === 'assistant') {
+      const prev = out[out.length - 1];
+      if (!prev || prev.role !== 'user') continue;
+      const content = m.content.trim();
+      if (content && content.length <= MAX_ANSWER_CHARS && signedBy(prev.content, content, m.sig)) out.push({ role: 'assistant', content });
+      else out.pop();
+    }
   }
-  const list = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
-  if (list.length >= RATE_LIMIT) {
-    hits.set(ip, list);
-    return true; // rejected requests are not recorded, so the list never grows past RATE_LIMIT
-  }
-  list.push(now);
-  hits.set(ip, list);
-  return false;
+  return out.slice(-MAX_TURNS);
 }
 
 async function readBody(req) {
@@ -148,17 +204,15 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The chat is not configured yet.' });
 
-  const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
-  if (limited(ip)) return res.status(429).json({ error: 'Too many questions — try again in a few minutes.' });
+  // Without the shared store there is no global budget, so the chat stays off rather than spend unbounded.
+  if (!STORE_URL || !STORE_TOKEN) {
+    console.error('ask: UPSTASH_REDIS_REST_URL/TOKEN (or KV_REST_API_URL/TOKEN) not set; refusing to call Anthropic');
+    return res.status(503).json({ error: 'The chat is not configured yet.' });
+  }
 
   let messages;
   try {
-    const body = await readBody(req);
-    messages = (Array.isArray(body.messages) ? body.messages : [])
-      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-      .map((m) => ({ role: m.role, content: m.content.slice(0, m.role === 'user' ? MAX_CHARS : 4000).trim() }))
-      .filter((m) => m.content) // blank check after truncation, so whitespace-only text never goes upstream
-      .slice(-MAX_TURNS);
+    messages = cleanHistory((await readBody(req)).messages);
   } catch {
     return res.status(400).json({ error: 'Bad request' });
   }
@@ -166,6 +220,17 @@ module.exports = async function handler(req, res) {
   if (!messages.length || messages[messages.length - 1].role !== 'user') {
     return res.status(400).json({ error: 'Ask a question first.' });
   }
+
+  const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  let over;
+  try {
+    over = await limit(ip);
+  } catch (e) {
+    console.error('rate limit store unavailable', e);
+    return res.status(503).json({ error: 'The chat is unavailable right now. Try again later.' });
+  }
+  if (over === 'ip') return res.status(429).json({ error: 'Too many questions — try again in a few minutes.' });
+  if (over === 'day') return res.status(429).json({ error: 'The chat has reached its limit for today. Try again tomorrow.' });
 
   // Abort the upstream call on a deadline, or as soon as the visitor closes the page.
   const disconnect = new AbortController();
@@ -212,6 +277,7 @@ module.exports = async function handler(req, res) {
   let finished = false; // true only after the provider's message_stop event
   let failed = false;
   let stopReason = null; // from the message_delta event that precedes message_stop
+  let text = '';
   const handle = (event) => {
     const data = event.split('\n').find((l) => l.startsWith('data:'));
     if (!data) return;
@@ -221,7 +287,10 @@ module.exports = async function handler(req, res) {
     } catch {
       return; // keep-alives or malformed lines
     }
-    if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') res.write(ev.delta.text);
+    if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') {
+      text += ev.delta.text;
+      res.write(ev.delta.text);
+    }
     else if (ev.type === 'message_delta' && ev.delta?.stop_reason) stopReason = ev.delta.stop_reason;
     else if (ev.type === 'message_stop') finished = true;
     else if (ev.type === 'error') {
@@ -249,5 +318,7 @@ module.exports = async function handler(req, res) {
     failed = true;
     console.error('anthropic answer incomplete, stop_reason:', stopReason);
   }
-  res.end(finished && !failed ? DONE_MARK : FAIL_MARK);
+  if (!finished || failed) return res.end(FAIL_MARK);
+  const question = messages[messages.length - 1].content;
+  res.end(SIG_MARK + sign(question, text.trim()) + DONE_MARK);
 };

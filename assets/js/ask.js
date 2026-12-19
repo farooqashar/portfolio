@@ -37,6 +37,8 @@
   // The server ends every answer with one of these markers (see api/ask.js).
   var DONE_MARK = '\u0000OK';
   var FAIL_MARK = '\u0000ERR';
+  // A finished answer carries the server's signature before DONE_MARK; it is sent back with the history.
+  var SIG_MARK = '\u0000SIG';
 
   function esc(s) {
     return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
@@ -76,7 +78,7 @@
     var out = [];
     for (var i = 0; i < messages.length; i++) {
       var m = messages[i], next = messages[i + 1];
-      if (m.role === 'user' && next && next.role === 'assistant' && !next.error) out.push({ role: 'user', content: m.content }, { role: 'assistant', content: next.content });
+      if (m.role === 'user' && next && next.role === 'assistant' && !next.error) out.push({ role: 'user', content: m.content }, { role: 'assistant', content: next.content, sig: next.sig });
     }
     out.push({ role: 'user', content: q });
     return out;
@@ -107,7 +109,12 @@
         return reader.read().then(function (r) {
           if (r.done) {
             raw += dec.decode();
-            if (raw.slice(-DONE_MARK.length) === DONE_MARK) { reply.content = raw.slice(0, -DONE_MARK.length).trim(); return; }
+            if (raw.slice(-DONE_MARK.length) === DONE_MARK) {
+              var done = raw.slice(0, -DONE_MARK.length).split(SIG_MARK);
+              reply.content = done[0].trim();
+              reply.sig = done[1];
+              return;
+            }
             reply.content = raw.replace(FAIL_MARK, '').trim();
             // No success marker: the server reported a failure or the connection was cut off.
             throw new Error(reply.content ? 'The answer was cut off. Try asking again.' : 'Something went wrong. Try again.');
