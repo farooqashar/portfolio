@@ -183,7 +183,7 @@ test('per-IP limit is shared and returns 429 without calling Anthropic', async (
 });
 
 test('global daily cap applies across IPs and returns 429 without calling Anthropic', async () => {
-  const handler = load(undefined, { ASK_DAILY_LIMIT: '3' });
+  const handler = load(undefined, { ASK_DAILY_LIMIT: ' 3 ' });
   const calls = stubFetch(answer('end_turn'));
   for (let i = 0; i < 3; i++) assert.strictEqual((await ask(handler)).status, 200);
   for (let i = 0; i < 3; i++) {
