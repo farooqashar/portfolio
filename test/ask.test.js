@@ -213,3 +213,10 @@ test('a store outage fails closed', async (t) => {
   assert.strictEqual(status, 503);
   assert.strictEqual(calls.length, 0);
 });
+
+test('ASK_DAILY_LIMIT=0 blocks every paid call', async () => {
+  const handler = load(undefined, { ASK_DAILY_LIMIT: '0' });
+  const calls = stubFetch(answer('end_turn'));
+  assert.strictEqual((await ask(handler)).status, 429);
+  assert.strictEqual(calls.length, 0);
+});

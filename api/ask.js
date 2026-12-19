@@ -13,7 +13,7 @@ const MAX_ANSWER_CHARS = 4000;
 const RATE_LIMIT = 20; // per IP per window
 const WINDOW_MS = 10 * 60 * 1000;
 // Upper bound on paid calls per UTC day across every instance and IP, so total spend is capped.
-const DAILY_LIMIT = Math.max(0, Number(process.env.ASK_DAILY_LIMIT) || 300);
+const DAILY_LIMIT = /^\d+$/.test(process.env.ASK_DAILY_LIMIT || '') ? Number(process.env.ASK_DAILY_LIMIT) : 300;
 // Counters live in Upstash Redis (or Vercel KV, which uses the same REST API) so every instance shares them.
 const STORE_URL = (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').replace(/\/+$/, '');
 const STORE_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
