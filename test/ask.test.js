@@ -220,3 +220,20 @@ test('ASK_DAILY_LIMIT=0 blocks every paid call', async () => {
   assert.strictEqual((await ask(handler)).status, 429);
   assert.strictEqual(calls.length, 0);
 });
+
+test('a signed answer longer than the cap is kept, truncated', async () => {
+  const handler = load();
+  const long = 'x'.repeat(5000);
+  const calls = stubFetch(sse([
+    { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: long } },
+    { type: 'message_delta', delta: { stop_reason: 'end_turn' } },
+    { type: 'message_stop' },
+  ]));
+  const first = parse((await ask(handler)).body);
+  await ask(handler, [
+    { role: 'user', content: 'What has he built?' },
+    { role: 'assistant', content: first.content, sig: first.sig },
+    { role: 'user', content: 'Shorter please.' },
+  ]);
+  assert.deepStrictEqual(calls[1].messages.map((m) => [m.role, m.content.length]), [['user', 18], ['assistant', 4000], ['user', 15]]);
+});

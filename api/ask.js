@@ -185,7 +185,8 @@ function cleanHistory(raw) {
       const prev = out[out.length - 1];
       if (!prev || prev.role !== 'user') continue;
       const content = m.content.trim();
-      if (content && content.length <= MAX_ANSWER_CHARS && signedBy(prev.content, content, m.sig)) out.push({ role: 'assistant', content });
+      // Verified over the full answer it signed; only then cut to the length sent upstream.
+      if (content && signedBy(prev.content, content, m.sig)) out.push({ role: 'assistant', content: content.slice(0, MAX_ANSWER_CHARS) });
       else out.pop();
     }
   }
