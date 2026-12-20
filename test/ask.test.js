@@ -106,3 +106,37 @@ test('models that reject effort get no output_config.effort', async () => {
   }
   load();
 });
+
+test('profile includes the places-visited lists synced from Notion', async (t) => {
+  const handler = load();
+  const visited = {
+    countries: { count: 2, names: ['Moldova', 'USA'] },
+    us_states: { count: 1, names: ['New York'] },
+    cities: { count: 2, names: ['Cambridge', 'Cambridge'] },
+    airports: { count: 1, names: ['JFK'] },
+    airlines: { count: 1, names: ['LOT'] },
+  };
+  const calls = [];
+  global.fetch = async (url, opts) => {
+    if (String(url).endsWith('/v1/messages')) {
+      calls.push(JSON.parse(opts.body));
+      return new Response(answer('end_turn'), { status: 200 });
+    }
+    if (String(url).includes('/farooqashar/farooqashar/')) return new Response(JSON.stringify(visited), { status: 200 });
+    return new Response('{}', { status: 200 });
+  };
+  t.mock.method(console, 'error', () => {});
+  await ask(handler);
+  const profileText = calls[0].system[1].text;
+  assert.ok(profileText.includes('PLACES VISITED'), profileText.slice(0, 300));
+  assert.ok(profileText.includes('Countries (2): Moldova, USA'));
+  assert.ok(profileText.includes('Cities (2): Cambridge, Cambridge'));
+});
+
+test('an empty places-visited file is left out instead of reported as zero places', async (t) => {
+  const handler = load();
+  const calls = stubFetch(answer('end_turn'));
+  t.mock.method(console, 'error', () => {});
+  await ask(handler);
+  assert.ok(!calls[0].system[1].text.includes('PLACES VISITED'));
+});

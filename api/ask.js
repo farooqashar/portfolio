@@ -1,6 +1,7 @@
 // "Ask me" chat for asharfarooq.xyz.
-// Answers from three public sources: this site's own page, the Things Done timeline, and the travel atlas
-// (the last two via the ashar-mcp repo's exported JSON). Streams plain text back to the page.
+// Answers from four public sources: this site's own page, the Things Done timeline and the travel atlas
+// (both via the ashar-mcp repo's exported JSON), and the places-visited lists synced weekly from Notion
+// (via the farooqashar/farooqashar profile repo). Streams plain text back to the page.
 const fs = require('fs');
 const path = require('path');
 
@@ -11,6 +12,8 @@ const MAX_CHARS = 500;
 const RATE_LIMIT = 20; // per IP per window, best effort (per serverless instance)
 const WINDOW_MS = 10 * 60 * 1000;
 const DATA_BASE = process.env.ASHAR_DATA_BASE || 'https://raw.githubusercontent.com/farooqashar/ashar-mcp/main/data/';
+// Places visited, rebuilt weekly from Notion by the profile repo's workflow.
+const VISITED_URL = process.env.ASHAR_VISITED_URL || 'https://raw.githubusercontent.com/farooqashar/farooqashar/main/data/travel.json';
 const CONTEXT_TTL_MS = 60 * 60 * 1000;
 const DEGRADED_TTL_MS = 2 * 60 * 1000;
 const UPSTREAM_TIMEOUT_MS = 25 * 1000; // below the function's 30s maxDuration
@@ -85,8 +88,30 @@ function travelText(d) {
   ].join('\n');
 }
 
+// Notion lists: { countries: { count, names }, us_states: …, cities: …, airports: …, airlines: … }.
+// A missing list throws, so a bad or empty file is treated as unavailable rather than as zero places.
+function visitedText(d) {
+  const lists = [
+    ['countries', 'Countries'],
+    ['us_states', 'US states & territories'],
+    ['cities', 'Cities'],
+    ['airports', 'Airports'],
+    ['airlines', 'Airlines'],
+  ];
+  const lines = lists.map(([key, label]) => {
+    const list = d[key];
+    if (!list || !Number.isInteger(list.count) || !Array.isArray(list.names)) throw new Error(`visited: no ${key}`);
+    return `${label} (${list.count}): ${list.names.join(', ')}`;
+  });
+  return [
+    "PLACES VISITED (synced weekly from Ashar's Notion; the most current lists and counts, so prefer them if other numbers here differ):",
+    ...lines,
+  ].join('\n');
+}
+
 async function getJson(file) {
-  const r = await fetch(DATA_BASE + file, { signal: AbortSignal.timeout(5000) });
+  const url = /^https?:/.test(file) ? file : DATA_BASE + file;
+  const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
   return r.json();
 }
@@ -102,18 +127,20 @@ async function loadSource(file, format) {
 }
 
 // Last successfully formatted text per source, kept so a failed refresh never drops data we already had.
-const lastGood = { done: null, travel: null };
+const lastGood = { done: null, travel: null, visited: null };
 
 async function profile() {
   if (ctxCache.text && Date.now() - ctxCache.at < ctxCache.ttl) return ctxCache.text;
-  const [done, travel] = await Promise.all([
+  const [done, travel, visited] = await Promise.all([
     loadSource('things-done.json', thingsDoneText),
     loadSource('travel.json', travelText),
+    loadSource(VISITED_URL, visitedText),
   ]);
   if (done) lastGood.done = done;
   if (travel) lastGood.travel = travel;
-  const complete = Boolean(done && travel);
-  const parts = [`WEBSITE (asharfarooq.xyz):\n${pageText()}`, lastGood.done, lastGood.travel].filter(Boolean);
+  if (visited) lastGood.visited = visited;
+  const complete = Boolean(done && travel && visited);
+  const parts = [`WEBSITE (asharfarooq.xyz):\n${pageText()}`, lastGood.done, lastGood.travel, lastGood.visited].filter(Boolean);
   // A degraded refresh is retried after a couple of minutes instead of being trusted for the full hour.
   ctxCache = { text: parts.join('\n\n'), at: Date.now(), ttl: complete ? CONTEXT_TTL_MS : DEGRADED_TTL_MS };
   return ctxCache.text;
