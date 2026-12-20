@@ -333,7 +333,8 @@ section {
   padding-bottom: 30px;
 }
 
-.section-title h2 {
+.section-title h2,
+.now-page .section-title h1 {
   font-size: 32px;
   font-weight: bold;
   margin-bottom: 20px;
@@ -342,7 +343,8 @@ section {
   color: #173b6c;
 }
 
-.section-title h2::after {
+.section-title h2::after,
+.now-page .section-title h1::after {
   content: "";
   position: absolute;
   display: block;
@@ -355,6 +357,17 @@ section {
 
 .section-title p {
   margin-bottom: 0;
+}
+
+.now-page .now-content {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.now-page h2 {
+  color: #173b6c;
+  font-size: 1.375rem;
+  font-weight: 700;
 }
 
 /*--------------------------------------------------------------
