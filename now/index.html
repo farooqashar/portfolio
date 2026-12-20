@@ -11,99 +11,189 @@
     <link rel="canonical" href="https://asharfarooq.xyz/now" />
     <link rel="icon" href="/assets/img/favicon.ico" />
     <link
-      href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700|Raleway:400,700|Poppins:600"
+      href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700|Raleway:600,700,800"
       rel="stylesheet"
     />
     <link
       href="/assets/vendor/bootstrap/css/bootstrap.min.css"
       rel="stylesheet"
     />
-    <link href="/assets/vendor/boxicons/css/boxicons.min.css" rel="stylesheet" />
     <link href="/assets/css/style.css" rel="stylesheet" />
+    <link href="/assets/css/now.css" rel="stylesheet" />
   </head>
-  <body>
-    <header id="header" class="d-none d-xl-block">
-      <div class="profile">
-        <img
-          src="/assets/img/asharb.jpg"
-          alt=""
-          class="img-fluid rounded-circle"
-        />
-        <div class="site-name"><a href="/">Ashar Farooq</a></div>
-      </div>
-      <nav class="nav-menu navbar" aria-label="Main">
-        <ul>
-          <li>
-            <a href="/"><i class="bx bx-home" aria-hidden="true"></i> Home</a>
-          </li>
-          <li>
-            <a href="/now" class="active" aria-current="page">
-              <i class="bx bx-time" aria-hidden="true"></i> Now
-            </a>
-          </li>
-        </ul>
-      </nav>
+  <body class="now-page">
+    <header class="now-shell now-header">
+      <a class="now-brand" href="/">
+        <img src="/assets/img/asharb.jpg" width="40" height="40" alt="" />
+        Ashar Farooq
+      </a>
+      <a class="now-back" href="/">
+        <span aria-hidden="true">←</span> Portfolio
+      </a>
     </header>
 
-    <main id="main" class="now-page">
-      <section>
-        <div class="container">
-          <article class="now-content">
-            <p class="d-xl-none mb-4">
-              <a href="/">Back to Ashar Farooq’s home page</a>
-            </p>
-            <div class="section-title">
-              <h1>Now</h1>
-              <p class="text-muted small mb-2">
-                Last updated: <time datetime="2026-12">December 2026</time>
-              </p>
-              <p>What I’d tell a friend who asked what I’m up to these days.</p>
-            </div>
-
-            <h2>Work</h2>
-            <p class="mb-4">
-              I’m a member of the technical staff at SantAI in New York City.
-              I work on AI agents, the systems they use to find information,
-              and the infrastructure that keeps them running.
-            </p>
-
-            <h2>Building and learning</h2>
-            <p class="mb-4">
-              I try new tools by building small, useful things. I built
-              <a href="https://ai.asharfarooq.xyz/#decision-whiteboard"
-                >Decision Whiteboard</a
-              >
-              to learn Supabase, and
-              <a href="https://ai.asharfarooq.xyz/#overnight-tracker"
-                >Overnight Tracker</a
-              >
-              to log the nights I stay in the city. My
-              <a href="https://tools.asharfarooq.xyz/">AI tools radar</a>
-              tracks what I’ve tried and what I’d like to try next.
-            </p>
-
-            <h2>Reading</h2>
-            <p class="mb-4">
-              I save articles in Obsidian and publish the reading log on my
-              <a href="https://reading.asharfarooq.xyz/">Reading Shelf</a>.
-            </p>
-
-            <h2>Outside work</h2>
-            <p>
-              I keep a <a href="https://ashar-travel.vercel.app/">travel map</a>
-              and update it after trips. I also keep track of the countries
-              and U.S. states and territories I’ve visited.
-            </p>
-
-            <footer class="mt-4 pt-3 border-top">
-              <p class="text-muted small mb-0">
-                This is a <a href="https://nownownow.com/">/now page</a>, an idea
-                from Derek Sivers. It’s a snapshot, not a résumé.
-              </p>
-            </footer>
-          </article>
+    <main class="now-shell">
+      <div class="now-hero">
+        <div>
+          <p class="now-kicker">A personal update</p>
+          <h1>Now</h1>
+          <p>What I’m building, trying, and reading lately.</p>
         </div>
-      </section>
+        <p class="now-date">
+          Last updated: <time datetime="2026-12">December 2026</time>
+        </p>
+      </div>
+
+      <div class="now-grid">
+        <section class="now-card">
+          <h2>Building</h2>
+          <ul class="now-items">
+            <li>
+              <div class="now-item-head">
+                <a href="https://sant.ai/">SantAI</a>
+                <span class="now-status now-status-active">Ongoing</span>
+              </div>
+              <p>
+                I’m on the technical staff in New York City, building AI
+                agents, retrieval pipelines, and the infrastructure that runs
+                them.
+              </p>
+            </li>
+            <li>
+              <div class="now-item-head">
+                <a href="https://ai.asharfarooq.xyz/p/browsing-wrapped/"
+                  >Browsing Wrapped</a
+                >
+                <span class="now-status now-status-live">Shipped</span>
+              </div>
+              <p>
+                See a year of Chrome history by month, category, and top
+                sites. Try your own export: it stays in your browser.
+              </p>
+            </li>
+            <li>
+              <div class="now-item-head">
+                <a href="https://reading.asharfarooq.xyz/">Reading Shelf</a>
+                <span class="now-status now-status-live">Live</span>
+              </div>
+              <p>
+                New Obsidian clippings automatically update this searchable
+                bookshelf and its RSS feed.
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="now-card">
+          <h2>From my radar</h2>
+          <ul class="now-items">
+            <li>
+              <div class="now-item-head">
+                <a href="https://tools.asharfarooq.xyz/#tool-ollama">Ollama</a>
+                <span class="now-status now-status-active">Tried</span>
+              </div>
+              <p>I’ve used it to run models locally on my Mac.</p>
+            </li>
+            <li>
+              <div class="now-item-head">
+                <a href="https://tools.asharfarooq.xyz/#tool-make">Make</a>
+                <span class="now-status now-status-active">Tried</span>
+              </div>
+              <p>I tested a Slack and Google Docs integration.</p>
+            </li>
+            <li>
+              <div class="now-item-head">
+                <a href="https://tools.asharfarooq.xyz/#tool-daytona">Daytona</a>
+                <span class="now-status now-status-next">On my list</span>
+              </div>
+              <p>Sandbox environments for AI coding agents.</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="now-card">
+          <h2>Recently saved</h2>
+          <ul class="now-items">
+            <li>
+              <div class="now-item-head">
+                <a href="https://www.docker.com/blog/docker-sandboxes-built-in-inference/"
+                  >Docker Sandboxes Now Come with Built-in Inference</a
+                >
+                <span class="now-status">Dec 17</span>
+              </div>
+              <p>
+                Running open-weight models in a sandbox without setting up a
+                separate inference account.
+              </p>
+            </li>
+            <li>
+              <div class="now-item-head">
+                <a href="https://www.anthropic.com/institute/scaling-agents"
+                  >Evidence from scaling agents at Anthropic</a
+                >
+                <span class="now-status">Dec 16</span>
+              </div>
+              <p>
+                What Anthropic learned from eight months of putting agents to
+                work.
+              </p>
+            </li>
+            <li>
+              <div class="now-item-head">
+                <a href="https://data.mta.info/rewind/recap#distance">MTA Rewind 2026</a>
+                <span class="now-status">Dec 15</span>
+              </div>
+              <p>A year on the New York subway, told through the MTA’s data.</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="now-card">
+          <h2>Travel</h2>
+          <ul class="now-items">
+            <li>
+              <div class="now-item-head">
+                <a href="https://ashar-travel.vercel.app/">Travel map</a>
+                <span class="now-status">Oct 2026</span>
+              </div>
+              <p>My Eastern Europe trip added five countries to the map.</p>
+            </li>
+            <li>
+              <div class="now-item-head">
+                <a href="https://ai.asharfarooq.xyz/#ashar-mcp">Travel trackers</a>
+                <span class="now-status now-status-active">Ongoing</span>
+              </div>
+              <p>
+                I keep running counts of the countries, U.S. states and
+                territories, and airports I’ve visited.
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="now-card now-contact">
+          <div>
+            <h2>Reach out</h2>
+            <p>
+              Building a small tool you use every day, or have a good read to
+              share? I’d love to hear about it.
+            </p>
+          </div>
+          <ul aria-label="Ways to reach me">
+            <li><a href="mailto:asharfarooq@alum.mit.edu">Email me</a></li>
+            <li>
+              <a href="https://www.linkedin.com/in/ashar-f-415249131/">LinkedIn</a>
+            </li>
+          </ul>
+        </section>
+      </div>
     </main>
+
+    <footer class="now-shell now-footer">
+      <p>
+        This is a <a href="https://nownownow.com/">/now page</a>, an idea
+        from Derek Sivers. It’s a snapshot, not a résumé.
+      </p>
+    </footer>
   </body>
 </html>

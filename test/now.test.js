@@ -12,6 +12,8 @@ test("the personal homepage links to a standalone /now page", () => {
   const now = readPage("now", "index.html");
 
   assert.match(home, /<a\b[^>]*href="\/now"[^>]*>\/now<\/a>/);
+  assert.match(home, /<footer\b[^>]*>[\s\S]*?href="\/now"[\s\S]*?<\/footer>/);
+  assert.doesNotMatch(home, /<nav\b[^>]*>(?:(?!<\/nav>)[\s\S])*?href="\/now"/);
   assert.match(
     now,
     /<link\b[^>]*rel="canonical"[^>]*href="https:\/\/asharfarooq\.xyz\/now"/
