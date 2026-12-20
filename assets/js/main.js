@@ -237,16 +237,17 @@
   const countriesEl = select("#countries-traveled");
   const statesEl = select("#us-states-visited");
   if (countriesEl || statesEl) {
-    fetch("https://raw.githubusercontent.com/farooqashar/ashar-mcp/main/data/travel.json")
+    // Weekly sync from Notion, written by the farooqashar/farooqashar profile repo
+    fetch("https://raw.githubusercontent.com/farooqashar/farooqashar/main/data/travel.json")
       .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(d => {
-        const countries = d.stats && d.stats.totalCountries;
-        const states = (d.challenges || []).find(c => c.id === "us-states");
+        const countries = d.countries && d.countries.count;
+        const states = d.us_states && d.us_states.count;
         if (countriesEl && Number.isInteger(countries)) {
           countriesEl.textContent = countries;
         }
-        if (statesEl && states && Number.isInteger(states.progress)) {
-          statesEl.textContent = states.progress;
+        if (statesEl && Number.isInteger(states)) {
+          statesEl.textContent = states;
         }
       })
       .catch(() => {});
