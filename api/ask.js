@@ -251,6 +251,10 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'Ask a question first.' });
   }
 
+  // Abort the upstream call on a deadline, or as soon as the visitor closes the page.
+  const disconnect = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) disconnect.abort(); });
+
   const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   let over;
   try {
@@ -259,12 +263,10 @@ module.exports = async function handler(req, res) {
     console.error('rate limit store unavailable', e);
     return res.status(503).json({ error: 'The chat is unavailable right now. Try again later.' });
   }
+  if (disconnect.signal.aborted) return;
   if (over === 'ip') return res.status(429).json({ error: 'Too many questions — try again in a few minutes.' });
   if (over === 'day') return res.status(429).json({ error: 'The chat has reached its limit for today. Try again tomorrow.' });
 
-  // Abort the upstream call on a deadline, or as soon as the visitor closes the page.
-  const disconnect = new AbortController();
-  res.on('close', () => { if (!res.writableEnded) disconnect.abort(); });
   const signal = AbortSignal.any([AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), disconnect.signal]);
 
   const today = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', dateStyle: 'long' });

@@ -278,3 +278,28 @@ test('a store outage fails closed', async (t) => {
   assert.strictEqual(status, 503);
   assert.strictEqual(calls.length, 0);
 });
+
+test('disconnecting during rate-limit check skips calling Anthropic', async () => {
+  const handler = load();
+  const calls = stubFetch(answer('end_turn'));
+  let onClose;
+  const inner = global.fetch;
+  global.fetch = async (url, opts) => {
+    const r = await inner(url, opts);
+    if (new URL(String(url)).origin === STORE && onClose) onClose();
+    return r;
+  };
+  const req = { method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { messages: [{ role: 'user', content: 'Hi' }] } };
+  const res = {
+    writableEnded: false,
+    statusCode: 200,
+    on(ev, cb) { if (ev === 'close') onClose = cb; },
+    status(code) { this.statusCode = code; return this; },
+    json() { this.writableEnded = true; return this; },
+    writeHead(code) { this.statusCode = code; },
+    write() {},
+    end() { this.writableEnded = true; },
+  };
+  await handler(req, res);
+  assert.strictEqual(calls.length, 0);
+});
