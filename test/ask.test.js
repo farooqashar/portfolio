@@ -1,6 +1,7 @@
 // Tests for api/ask.js. Run with `node --test` (or `node --test test/*.test.js`) from the repository root.
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
 const path = require('path');
 
 const HANDLER = path.join(__dirname, '..', 'api', 'ask.js');
@@ -105,6 +106,50 @@ test('models that reject effort get no output_config.effort', async () => {
     assert.strictEqual(calls[0].output_config?.effort, undefined, model);
   }
   load();
+});
+
+test('profile strips page markup and decodes supported entities once', async (t) => {
+  const handler = load();
+  const calls = stubFetch(answer('end_turn'));
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(fs, 'readFileSync', () => [
+    '<!DOCTYPE html><!-- ignore > this -->',
+    '<NAV aria-label="primary"><nav>nested menu</nav>',
+    '<script>const tag = "</nav>";</script>home menu</NAV>',
+    '<SCRIPT>if (x < y) ignored();</SCRIPT ><style>.hidden { display: none }</style>',
+    '<p title="a > b">Research&nbsp;&amp; Design&#39;s work &rsquo;24</p>',
+    '<nav-card>Recent projects</nav-card><br>',
+    '<p>&amp;lt; &amp;amp; &amp;#39; &copy;</p>',
+  ].join('\n'));
+  await ask(handler);
+  const website = calls[0].system[1].text.split('\n\n')[0];
+  assert.strictEqual(website, [
+    'PROFILE:',
+    'WEBSITE (asharfarooq.xyz):',
+    "Research & Design's work '24",
+    'Recent projects',
+    '&lt; &amp; &#39; &copy;',
+  ].join('\n'));
+});
+
+test('profile handles a page without visible text', async (t) => {
+  const handler = load();
+  const calls = stubFetch(answer('end_turn'));
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(fs, 'readFileSync', () => '<nav>Menu</nav><script>ignored');
+  await ask(handler);
+  assert.strictEqual(calls[0].system[1].text.split('\n\n')[0], 'PROFILE:\nWEBSITE (asharfarooq.xyz):');
+});
+
+test('an unreadable page returns the upstream failure response', async (t) => {
+  const handler = load();
+  const calls = stubFetch(answer('end_turn'));
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(fs, 'readFileSync', () => { throw new Error('index.html unreadable'); });
+  const { status, body } = await ask(handler);
+  assert.strictEqual(status, 502);
+  assert.deepStrictEqual(JSON.parse(body), { error: 'Something went wrong. Try again.' });
+  assert.strictEqual(calls.length, 0);
 });
 
 test('profile includes the places-visited lists synced from Notion', async (t) => {
