@@ -992,6 +992,20 @@ section {
   color: #eaebf0;
 }
 
+@media (min-width: 1200px) {
+  :root {
+    --desktop-footer-height: 4.75rem;
+  }
+
+  #header {
+    bottom: var(--desktop-footer-height);
+  }
+
+  #footer {
+    height: var(--desktop-footer-height);
+  }
+}
+
 @media (max-width: 1199px) {
   #footer {
     position: static;
