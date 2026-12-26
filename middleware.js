@@ -12,7 +12,7 @@ function readCookie(header, name) {
 }
 
 export async function decideVariant(distinctId, key, host, fetcher = fetch) {
-  if (!key) return 'control';
+  if (!key) return null;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 800);
@@ -23,12 +23,13 @@ export async function decideVariant(distinctId, key, host, fetcher = fetch) {
       body: JSON.stringify({ api_key: key, distinct_id: distinctId }),
       signal: controller.signal,
     });
-    if (!response.ok) return 'control';
+    if (!response.ok) return null;
 
     const data = await response.json();
-    return data?.featureFlags?.[FLAG_KEY] === 'v86' ? 'v86' : 'control';
+    const variant = data?.featureFlags?.[FLAG_KEY];
+    return validVariant(variant) ? variant : null;
   } catch {
-    return 'control';
+    return null;
   } finally {
     clearTimeout(timeout);
   }
@@ -42,17 +43,22 @@ export function createMiddleware({ env = process.env, fetcher = fetch } = {}) {
     const headers = new Headers({ 'Cache-Control': 'private, no-store' });
     const override = url.searchParams.get('variant');
     const cookies = request.headers.get('cookie');
-    let distinctId = readCookie(cookies, 'ab_distinct_id');
-    let variant = readCookie(cookies, 'ab_variant');
+    let variant = override;
 
-    if (validVariant(override)) {
-      variant = override;
-    } else if (!distinctId || !validVariant(variant)) {
-      distinctId = crypto.randomUUID();
+    if (!validVariant(override)) {
+      const existingId = readCookie(cookies, 'ab_distinct_id');
+      const distinctId = existingId || crypto.randomUUID();
       variant = await decideVariant(distinctId, env.POSTHOG_KEY, env.POSTHOG_HOST || DEFAULT_HOST, fetcher);
-      const attributes = `; Max-Age=${COOKIE_AGE}; Path=/; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}`;
-      headers.append('Set-Cookie', 'ab_distinct_id=' + distinctId + attributes);
-      headers.append('Set-Cookie', 'ab_variant=' + variant + attributes);
+      const previousVariant = readCookie(cookies, 'ab_variant');
+      const attributes = `; Path=/; SameSite=Lax${url.protocol === 'https:' ? '; Secure' : ''}`;
+      if (!existingId) {
+        headers.append('Set-Cookie', `ab_distinct_id=${distinctId}; Max-Age=${COOKIE_AGE}${attributes}`);
+      }
+      if (variant) {
+        headers.append('Set-Cookie', `ab_variant=${variant}; Max-Age=${COOKIE_AGE}${attributes}`);
+      } else if (previousVariant !== undefined) {
+        headers.append('Set-Cookie', 'ab_variant=; Max-Age=0' + attributes);
+      }
     }
 
     if (variant === 'v86') {

@@ -41,13 +41,41 @@ test('middleware runs at the homepage only and preserves the URL on a first v86 
   ]);
 });
 
-test('both complete assignments are sticky; QA overrides leave cookies unchanged', async () => {
+test('returning visitors are re-evaluated with the same ID and flag disablement clears their variant', async () => {
+  const { createMiddleware } = await middlewareModule;
+  const id = 'old-id';
+  let flag = 'v86';
+  let evaluations = 0;
+  const handler = createMiddleware({
+    env: { POSTHOG_KEY: 'test-key' },
+    fetcher: async (_, options) => {
+      assert.equal(JSON.parse(options.body).distinct_id, id);
+      evaluations++;
+      return Response.json({ featureFlags: { [flagKey]: flag } });
+    },
+  });
+  const suffix = '; Path=/; SameSite=Lax; Secure';
+  const request = (previous) => new Request(url + '?variant=unknown', {
+    headers: { cookie: 'ab_distinct_id=' + id + (previous ? '; ab_variant=' + previous : '') },
+  });
+  for (const [previous, current] of [[undefined, 'v86'], ['v86', 'v86'], ['v86', 'control'], ['control', 'control'], ['v86', false]]) {
+    flag = current;
+    const result = await handler(request(previous));
+    const treatment = current === 'v86';
+    assert.equal(result.headers.get('x-middleware-next'), treatment ? null : '1');
+    assert.equal(result.headers.get('x-middleware-rewrite'), treatment ? url + 'v86/index.html?variant=unknown' : null);
+    assert.deepEqual(result.headers.getSetCookie(), [
+      current ? 'ab_variant=' + current + '; Max-Age=31536000' + suffix : 'ab_variant=; Max-Age=0' + suffix,
+    ]);
+  }
+  assert.equal(evaluations, 5);
+});
+
+test('QA overrides leave cookies unchanged and do not evaluate PostHog', async () => {
   const { createMiddleware } = await middlewareModule;
   const handler = createMiddleware({ env: { POSTHOG_KEY: 'test-key' }, fetcher: cannotFetch });
   for (const [cookieVariant, query, expected] of [
-    ['control', '', 'control'], ['v86', '', 'v86'],
     ['control', '?variant=v86', 'v86'], ['v86', '?variant=control', 'control'],
-    ['v86', '?variant=unknown', 'v86'],
   ]) {
     const result = await handler(new Request(url + query, {
       headers: { cookie: 'ab_distinct_id=old-id; ab_variant=' + cookieVariant },
@@ -63,28 +91,31 @@ test('both complete assignments are sticky; QA overrides leave cookies unchanged
   }
 });
 
-test('missing key or invalid assignment cookies fall back to sticky control over HTTP', async () => {
+test('without a project key visitors remain unassigned and stale variant cookies are cleared', async () => {
   const { createMiddleware } = await middlewareModule;
   const handler = createMiddleware({ env: {}, fetcher: cannotFetch });
-  for (const cookie of ['', 'ab_variant=v86', 'ab_distinct_id=x; ab_variant=invalid']) {
+  for (const [cookie, newId, expired] of [
+    ['', true, false], ['ab_variant=v86', true, true], ['ab_distinct_id=x; ab_variant=invalid', false, true],
+  ]) {
     const result = await handler(new Request('http://localhost/', { headers: { cookie } }));
     assert.equal(result.headers.get('x-middleware-next'), '1');
-    assert.match(result.headers.getSetCookie()[0], /^ab_distinct_id=[a-f0-9-]+;/);
-    assert.equal(result.headers.getSetCookie()[1], 'ab_variant=control; Max-Age=31536000; Path=/; SameSite=Lax');
+    const cookies = result.headers.getSetCookie();
+    if (newId) assert.match(cookies.shift(), /^ab_distinct_id=[a-f0-9-]+; Max-Age=31536000; Path=\/; SameSite=Lax$/);
+    assert.deepEqual(cookies, expired ? ['ab_variant=; Max-Age=0; Path=/; SameSite=Lax'] : []);
   }
 });
 
-test('non-v86 flag values, HTTP errors, invalid JSON and network errors yield control', async () => {
+test('unsupported flag values, HTTP errors, invalid JSON and network errors leave visitors unassigned', async () => {
   const { decideVariant } = await middlewareModule;
   for (const fetcher of [
-    async () => Response.json({ featureFlags: { [flagKey]: 'control' } }),
     async () => Response.json({ featureFlags: { [flagKey]: true } }),
+    async () => Response.json({ featureFlags: { [flagKey]: 'other-variant' } }),
     async () => Response.json({}),
     async () => new Response(null, { status: 503 }),
     async () => new Response('not json'),
     async () => { throw new Error('network error'); },
   ]) {
-    assert.equal(await decideVariant('id', 'key', 'https://us.i.posthog.com', fetcher), 'control');
+    assert.equal(await decideVariant('id', 'key', 'https://us.i.posthog.com', fetcher), null);
   }
 });
 
@@ -100,7 +131,7 @@ test('an unanswered PostHog request is aborted after the 800 ms timeout', async 
   assert.equal(signal.aborted, false);
   t.mock.timers.tick(1);
   assert.equal(signal.aborted, true);
-  assert.equal(await result, 'control');
+  assert.equal(await result, null);
 });
 
 test('configuration only returns the public project key, host and experiment key', (t) => {
@@ -194,30 +225,37 @@ test('the SDK uses the assigned ID and records exposure before queued and subseq
 });
 
 test('control delegates goal clicks to existing and dynamically inserted links', async () => {
-  const state = runAnalytics({ variant: 'control', getConfig: async () => Response.json({
+  const state = runAnalytics({ variant: 'control', pathname: '/index.html', getConfig: async () => Response.json({
     key: 'key', host: 'https://eu.i.posthog.com/', flagKey,
   }) });
   await new Promise(setImmediate);
-  for (const [match, href] of [
-    ['#recent-work a', 'https://project.test/'],
-    ['a[href$=".pdf"]', url + 'cv.pdf'],
-    ['.social-links a', 'https://contact.test/'],
-    ['a[href="#about"]', url + '#about'],
+  for (const [matches, href] of [
+    [['#recent-work a'], 'https://project.test/'],
+    [['a[href$=".pdf"]'], url + 'cv.pdf'],
+    [['.social-links a'], 'https://linkedin.com/'],
+    [['.social-links a', '.social-links a.ai-portfolio'], 'https://ai.asharfarooq.xyz/'],
+    [['.social-links a', '.social-links a.reading-shelf'], 'https://reading.asharfarooq.xyz/'],
+    [['.social-links a', '.social-links a.ai-radar'], 'https://tools.asharfarooq.xyz/'],
+    [['a[href="#about"]'], url + '#about'],
   ]) {
     state.click({
       href, dataset: {}, title: 'Link title',
-      matches: (selectors) => selectors.split(', ').includes(match),
+      matches: (selectors) => selectors.split(', ').some((selector) => matches.includes(selector)),
       closest: () => null, querySelector: () => null, getAttribute: () => null,
     });
   }
   assert.deepEqual(state.scripts, ['https://eu-assets.i.posthog.com/static/array.js']);
-  assert.deepEqual(Array.from(state.window.posthog).slice(1).map((call) => call[2].goal), ['project', 'resume', 'contact']);
+  assert.deepEqual(Array.from(state.window.posthog).slice(1).map((call) => call[2].goal), [
+    'project', 'resume', 'contact', 'project', 'project', 'project',
+  ]);
 });
 
-test('analytics ignores QA and non-homepage visits and fails silently without configuration', async () => {
+test('analytics ignores QA, non-homepage and unassigned visits, and fails silently without configuration', async () => {
   for (const options of [
     { search: '?variant=v86' }, { search: '?variant=control' },
     { pathname: '/v86/index.html' }, { cookie: 'ab_distinct_id=test-id; ab_variant=control' }, { cookie: '' },
+    { variant: 'control', cookie: 'ab_distinct_id=test-id' },
+    { variant: 'control', cookie: 'ab_distinct_id=test-id; ab_variant=invalid' },
   ]) {
     const state = runAnalytics(options);
     assert.deepEqual(state.requests, []);

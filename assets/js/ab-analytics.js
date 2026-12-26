@@ -1,6 +1,6 @@
 (() => {
   const params = new URLSearchParams(location.search);
-  if (location.pathname !== '/' || ['control', 'v86'].includes(params.get('variant'))) return;
+  if (!['/', '/index.html'].includes(location.pathname) || ['control', 'v86'].includes(params.get('variant'))) return;
 
   function readCookie(name) {
     return document.cookie.split(';').map((part) => part.trim())
@@ -10,10 +10,11 @@
   const distinctId = readCookie('ab_distinct_id');
   const variant = readCookie('ab_variant');
   const renderedVariant = document.body.dataset.abVariant || 'control';
-  if (!distinctId || variant !== renderedVariant) return;
+  if (!distinctId || !['control', 'v86'].includes(variant) || variant !== renderedVariant) return;
 
   function controlGoal(link) {
     if (link.matches('a[href*="Resume"], a[href$=".pdf"]')) return 'resume';
+    if (link.matches('.social-links a.ai-portfolio, .social-links a.reading-shelf, .social-links a.ai-radar')) return 'project';
     if (link.matches('.social-links a, a[href^="mailto:"], a[href*="cal.com"], a[href*="calendly"]')) return 'contact';
     if (link.matches('#portfolio a, #recent-work a')) return 'project';
   }
