@@ -181,6 +181,8 @@ img { display: block; max-width: 100%; }
 .v86-panel h2 { font-size: 1.5rem; font-weight: 900; margin-bottom: 1rem; }
 .v86-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .v86-panel-head h2 { margin-bottom: 0; }
+.v86-panel-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.v86-panel-links .v86-btn { white-space: nowrap; }
 
 .v86-project-list,
 .v86-skills-grid {
@@ -264,7 +266,8 @@ img { display: block; max-width: 100%; }
   .v86-workspace { gap: 1rem; }
   .v86-header,
   .v86-scene-wrap { gap: 0.65rem; padding: 0.85rem; }
-  .v86-direct-bar .v86-btn { padding-inline: 0.65rem; }
+  .v86-direct-bar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .v86-direct-bar .v86-btn { padding-inline: 0.65rem; text-align: center; justify-content: center; }
   .v86-desk-surface { padding: 1rem 0.8rem 1.15rem; }
   .v86-desk-plane {
     grid-template-columns: repeat(2, minmax(0, 1fr));
