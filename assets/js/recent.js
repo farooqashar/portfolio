@@ -6,7 +6,13 @@
   if (!box || !window.fetch) return;
   var grid = box.querySelector('.recent-grid');
   // Project ids to show, in this order. Ids missing from the feed are skipped.
-  var PICKS = ['lirr-live', 'reading-shelf', 'tried-stack-tools', 'ashar-mcp', 'ashistant', 'ashar-cli', 'ashar-things', 'birthday-haul', 'ashar-travel'];
+  var PICKS = ['ashar-mcp', 'ai-evals', 'otrace', 'decision-whiteboard', 'ashistant', 'bifrost-gateway', 'ashar-cli', 'lirr-live', 'reading-shelf', 'tried-stack-tools', 'ashar-travel', 'ashar-things'];
+  // Projects that aren't on the AI portfolio. If the feed adds one of these ids, the feed's version is used.
+  var EXTRA = [
+    { id: 'ai-evals', title: 'AI-Evals', glyph: 'E', color: '#2A6F97', url: 'https://github.com/farooqashar/AI-Evals', summary: 'An evaluation harness for AI chatbots that combines deterministic checks with a calibrated LLM judge.' },
+    { id: 'otrace', title: "OTrace (MIT master's thesis)", glyph: 'O', color: '#8A1538', url: 'https://hdl.handle.net/1721.1/162691', summary: 'A protocol, API and web app for tracing how open banking data is shared.' },
+    { id: 'bifrost-gateway', title: 'LLM Gateway Deployment', glyph: 'G', color: '#3B7A57', url: 'https://github.com/farooqashar/bifrost-gateway', summary: 'Repeatable setup, backup and restore for a self-hosted Bifrost LLM gateway on any small Linux VM.' },
+  ];
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
@@ -34,7 +40,7 @@
     })
     .then(function (projects) {
       var byId = {};
-      (Array.isArray(projects) ? projects : []).forEach(function (p) {
+      EXTRA.concat(Array.isArray(projects) ? projects : []).forEach(function (p) {
         if (p && p.id && p.title) byId[p.id] = p;
       });
       var picked = PICKS.map(function (id) { return byId[id]; }).filter(Boolean);
