@@ -276,7 +276,7 @@
             <div class="col-lg-8 pt-4 pt-lg-0 content" data-aos="fade-left">
               <h3>Software Engineer | MIT EECS (BS '23, MEng '25)</h3>
               <p class="fst-italic">
-                Software Engineer at an AI startup · MIT EECS (BS '23, MEng '25)
+                AI Software Engineer at SantAI · MIT EECS (BS '23, MEng '25)
               </p>
               <div class="row">
                 <div class="col-lg-6">
@@ -421,7 +421,9 @@
             <div class="col-12 skill-group" data-aos="fade-up">
               <h3>DevOps and infra</h3>
               <ul class="skill-tags">
-                <li>Docker / containerized development</li>
+                <li>Docker</li>
+                <li>Kubernetes</li>
+                <li>Terraform</li>
                 <li>Domains and DNS management</li>
                 <li>Serverless functions</li>
                 <li>Linux servers (SSH, VPS)</li>
@@ -467,7 +469,7 @@
             >Note: Get A PDF Version of Resume
             <a
               target="_blank"
-              href="/Ashar_Farooq_Resume_2025_11_09.pdf"
+              href="/Ashar_Farooq_Resume.pdf"
               >HERE</a
             >.</i
           >
@@ -480,7 +482,7 @@
                 <h4>Ashar Farooq</h4>
                 <p>
                   <em
-                    >Software Engineer at an AI startup · MIT EECS (BS '23, MEng '25)</em
+                    >AI Software Engineer at SantAI · MIT EECS (BS '23, MEng '25)</em
                   >
                 </p>
                 <ul>
@@ -624,18 +626,25 @@
                 <p><em>SantAI | New York City</em></p>
                 <ul>
                   <li>
-                    Developed and optimized advanced Retrieval-Augmented Generation (RAG) pipelines for custom LLM agents, achieving
-                    a 2× improvement in response speed and retrieval accuracy
+                    Built the hosting platform for users' AI-generated apps on self-hosted Git, Docker and Nginx, giving each full-stack app its own container, database and subdomain and cutting static redeploys from over 2 minutes to seconds
                   </li>
                   <li>
-                    Designed and built a scalable MCP Directory platform hosting hundreds of MCP servers, integrating external and
-                    internal environments with support for forums, automated deployments, and live scripting
+                    Architected staging, automated deployments and pull request previews with AWS, Terraform, Kubernetes and GitHub Actions
                   </li>
                   <li>
-                    Built and operate the company's cloud infrastructure on AWS and Cloudflare, including Docker-based containerized services, DNS and domain management, server performance improvements, and a LiteLLM gateway that routes agent traffic across multiple model providers
+                    Load-tested session limits on a production replica and doubled capacity to 400+ concurrent sessions ahead of a 100-person hackathon
                   </li>
                   <li>
-                    Built platform features for knowledge bases, agentic workflows, codebases, and agents
+                    Built OAuth authentication and onboarding for the company's remote MCP server, giving Claude, Cursor and ChatGPT users 50+ tools for working with agents and knowledge bases
+                  </li>
+                  <li>
+                    Designed and built a Model Context Protocol (MCP) directory platform listing 560+ MCP servers, with automated deployments, live scripting and community forums
+                  </li>
+                  <li>
+                    Expanded the LiteLLM gateway to text and image-generation models from 7 providers, with per-request cost tracking and separate keys for development and production
+                  </li>
+                  <li>
+                    Built retrieval-augmented generation (RAG) pipelines that chunk, embed and search user files for custom LLM agents
                   </li>
                 </ul>
               </div>
@@ -646,16 +655,13 @@
                 <p><em>Dispel | New York Metropolitan Area/Remote</em></p>
                 <ul>
                   <li>
-                    Pioneered features related to the core Dispel remote access
-                    platform and backend cloud infrastructure, including logic
-                    updates for job queue requests to handle tens of thousands
-                    of updates in a divide-and-conquer approach
+                    Designed a divide-and-conquer algorithm to process tens of thousands of access control list (ACL) updates
                   </li>
                   <li>
-                    Closed more than 95 tickets to fix existing and new bugs in
-                    the product architecture of Dispel, helping Web & API,
-                    Quality Assurance (QA), Infrastructure, and DevOps teams
-                    with regression testing and integrations
+                    Integrated Okta authentication and synchronized Dispel and Okta groups to control user access
+                  </li>
+                  <li>
+                    Resolved 95+ tickets across the Web, QA, Infrastructure and DevOps teams, improving IP networking, virtual desktops and bastion hosts
                   </li>
                 </ul>
               </div>
@@ -665,19 +671,10 @@
                 <p><em>Uliza | Cape Town, South Africa</em></p>
                 <ul>
                   <li>
-                    Using Python and Natural Language Processing techniques,
-                    designed and implemented 10 LSTM models, 14 CNN models, and
-                    other model combinations in order to detect local African
-                    languages from local audio files, resulting in a best
-                    testing accuracy of 99.7%
+                    Built 24 LSTM and CNN models and several combined models in Python to identify African languages from audio, with up to 99.7% test accuracy
                   </li>
                   <li>
-                    Collaborated with company leadership to produce efficient
-                    programs to turn hundreds of hours of human interviews in
-                    local vulnerable African languages, such as N|uu, into
-                    readable PDF, CSV, and XML formats along with implementing
-                    automated translated interview video subtitles for the
-                    preservation of near-extinct languages
+                    Automated the conversion of hundreds of hours of endangered-language interviews, including N|uu, into readable PDF, CSV and XML files, and generated translated video subtitles
                   </li>
                 </ul>
               </div>
@@ -688,16 +685,10 @@
                 <p><em>Flowcode | New York City/Hybrid</em></p>
                 <ul>
                   <li>
-                    Worked as part of the Activation Engineering Team on a new
-                    variant of a feature product designed specifically for
-                    improving the conversion rate of college students claiming
-                    a Flowcode QR code
+                    Built a variant of the flagship QR code product in Next.js and React that doubled conversion among college students
                   </li>
                   <li>
-                    Using Next.js, React.js, and Front-End Web Development
-                    Libraries, developed a new feature for showcasing the
-                    nearest print stores for a customer in the checkout phase of
-                    a Flowcode QR code
+                    Built a checkout feature that shows the nearest print stores on a customizable map
                   </li>
                 </ul>
               </div>
@@ -708,15 +699,10 @@
                 <p><em>Memorang | Remote</em></p>
                 <ul>
                   <li>
-                    Designed, prototyped, and implemented a Content Management
-                    System (CMS) for Memorang's administrative users on their web
-                    application
+                    Designed, prototyped and built a content management system for the company's administrators
                   </li>
                   <li>
-                    Using Next.js, React.js, and principles of Material Design,
-                    developed a new feature for displaying plans and bundles of
-                    different Memorang services while engaging 1:1 with
-                    company engineers
+                    Built the plans and bundles page in Next.js and React, following Material Design
                   </li>
                 </ul>
               </div>

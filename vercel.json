@@ -8,6 +8,11 @@
   },
   "redirects": [
     {
+      "source": "/Ashar_Farooq_Resume_2025_11_09.pdf",
+      "destination": "/Ashar_Farooq_Resume.pdf",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "www.asharfarooq.xyz" }],
       "destination": "https://asharfarooq.xyz/:path*",
