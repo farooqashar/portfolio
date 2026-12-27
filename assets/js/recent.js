@@ -5,8 +5,12 @@
   var box = document.getElementById('recent-work');
   if (!box || !window.fetch) return;
   var grid = box.querySelector('.recent-grid');
+  var more = box.querySelector('.recent-more');
   // Project ids to show, in this order. Ids missing from the feed are skipped.
-  var PICKS = ['ashar-mcp', 'ai-evals', 'otrace', 'decision-whiteboard', 'ashistant', 'bifrost-gateway', 'ashar-cli', 'lirr-live', 'reading-shelf', 'tried-stack-tools', 'ashar-travel', 'ashar-things'];
+  // The first SHOWN cards are always visible; the rest open with the "Show more" button.
+  var SHOWN = 12;
+  var PICKS = ['ashar-mcp', 'ai-evals', 'otrace', 'decision-whiteboard', 'ashistant', 'bifrost-gateway', 'ashar-cli', 'lirr-live', 'reading-shelf', 'tried-stack-tools', 'ashar-travel', 'ashar-things',
+    'lirr-3d', 'linkedin-wrapped', 'website-lab', 'agent-army', 'nyc-bike-ride', 'server-status', 'feedback-relay', 'image-chat', 'flight-log', 'news-wrapped', 'blob-arena', 'kb-ai-agents'];
   // Projects that aren't on the AI portfolio. If the feed adds one of these ids, the feed's version is used.
   var EXTRA = [
     { id: 'ai-evals', title: 'AI-Evals', glyph: 'E', color: '#2A6F97', url: 'https://github.com/farooqashar/AI-Evals', summary: 'An evaluation harness for AI chatbots that combines deterministic checks with a calibrated LLM judge.' },
@@ -45,12 +49,28 @@
       });
       var picked = PICKS.map(function (id) { return byId[id]; }).filter(Boolean);
       if (!picked.length) return;
-      grid.innerHTML = picked.map(function (p) {
-        return '<a class="recent-card" target="_blank" rel="noopener" href="' + esc(link(p)) + '">' +
+      grid.innerHTML = picked.map(function (p, i) {
+        return '<a class="recent-card"' + (i >= SHOWN ? ' hidden' : '') + ' target="_blank" rel="noopener" href="' + esc(link(p)) + '">' +
           '<span class="recent-glyph" style="background:' + color(p.color) + '" aria-hidden="true">' + esc(p.glyph || p.title.charAt(0)) + '</span>' +
           '<span class="recent-text"><b>' + esc(p.title) + '</b><small>' + esc(p.summary || '') + '</small></span>' +
           '</a>';
       }).join('');
+      var extra = [].slice.call(grid.children, SHOWN);
+      if (more && extra.length) {
+        var setOpen = function (open) {
+          extra.forEach(function (card) { card.hidden = !open; });
+          more.setAttribute('aria-expanded', String(open));
+          more.textContent = open ? 'Show fewer' : 'Show ' + extra.length + ' more';
+          if (window.AOS) AOS.refresh();
+        };
+        more.addEventListener('click', function () {
+          var open = more.getAttribute('aria-expanded') !== 'true';
+          setOpen(open);
+          if (open) extra[0].focus();
+        });
+        setOpen(false);
+        more.hidden = false;
+      }
       box.hidden = false;
       if (window.AOS) AOS.refresh();
     })
