@@ -741,6 +741,10 @@ section {
   transition: 0.3s;
 }
 
+.portfolio .recent-card[hidden] {
+  display: none;
+}
+
 .portfolio .recent-card:hover {
   box-shadow: 0 4px 16px rgba(23, 59, 108, 0.16);
   transform: translateY(-2px);
@@ -774,6 +778,28 @@ section {
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: #555;
+}
+
+.portfolio .recent-more {
+  display: block;
+  margin: -15px auto 35px;
+  padding: 9px 22px;
+  border: 1px solid #149ddd;
+  border-radius: 50px;
+  background: #fff;
+  color: #0b75a8;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.portfolio .recent-more[hidden] {
+  display: none;
+}
+
+.portfolio .recent-more:hover,
+.portfolio .recent-more:focus-visible {
+  background: #0b75a8;
+  color: #fff;
 }
 
 .portfolio .recent-work .earlier-title {
