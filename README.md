@@ -27,7 +27,16 @@ No build step or `package.json`. Serve the repository root:
 python3 -m http.server 8000   # http://localhost:8000
 ```
 
-The "Ask me" chat needs the `/api/ask` function, which only runs on Vercel (or `vercel dev`) with `ANTHROPIC_API_KEY` set. Optional: `ANTHROPIC_MODEL`, `ANTHROPIC_BASE_URL`, `ASHAR_DATA_BASE`, `ASHAR_VISITED_URL`.
+The "Ask me" chat needs the `/api/ask` function, which runs on Vercel or with `vercel dev`. Set these environment variables:
+
+- **Required:** `ANTHROPIC_API_KEY` and one Redis credential pair: `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (Upstash Redis) or `KV_REST_API_URL` + `KV_REST_API_TOKEN` (Vercel KV). The shared store enforces the per-IP and daily limits. Without it configured, the chat returns HTTP 503 ("The chat is not configured yet.").
+- **Optional:**
+  - `ANTHROPIC_MODEL` (defaults to `claude-haiku-5-5`) and `ANTHROPIC_BASE_URL` (defaults to `https://api.anthropic.com`).
+  - `ASHAR_DATA_BASE` overrides the base URL for the public `ashar-mcp` timeline and travel data. `ASHAR_VISITED_URL` overrides the URL for the public profile repo's `data/travel.json`.
+  - `ASK_DAILY_LIMIT` caps paid calls across all visitors (default: 300 per UTC day).
+  - `ASK_HISTORY_SECRET` is the HMAC secret for signed chat history. It falls back to `ANTHROPIC_API_KEY` when unset, so rotating the API key in that case invalidates existing signed history.
+
+For `POSTHOG_KEY` and `POSTHOG_HOST`, see [Homepage experiment](#homepage-experiment).
 
 ## Homepage experiment
 
@@ -54,11 +63,11 @@ middleware.js     Sticky homepage experiment routing
 v86/              Alternate homepage (static HTML, CSS and JS)
 now/              Standalone /now page (index.html)
 assets/css/       style.css, ask.css, now.css
-assets/js/        main.js, ask.js, recent.js
+assets/js/        main.js, ask.js, recent.js, ab-analytics.js
 assets/img/       Profile, favicon and portfolio images
 assets/vendor/    Third-party libraries
 api/ask.js        "Ask me" serverless function
 api/ph-config.js  Public PostHog browser configuration
-test/             Tests for api/ask.js (ask.test.js) and /now (now.test.js)
+test/             Tests for the homepage experiment (ab.test.js), api/ask.js (ask.test.js), and /now (now.test.js)
 vercel.json       Function config and redirects
 ```
