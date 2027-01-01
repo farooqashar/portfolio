@@ -214,26 +214,15 @@
     selector: ".portfolio-lightbox"
   });
 
-  /**
-   * About facts: age from the birthday, travel counts from the travel site's data.
-   * The numbers in index.html stay as the fallback.
-   */
-  const ageEl = select("#age");
-  if (ageEl) {
-    const today = new Date();
-    // Birthday: September 27, 2000 (months are 0-based)
-    let age = today.getFullYear() - 2000;
-    if (today.getMonth() < 8 || (today.getMonth() === 8 && today.getDate() < 27)) {
-      age--;
-    }
-    ageEl.textContent = age;
-  }
-
   const yearEl = select("#copyright-year");
   if (yearEl) {
     yearEl.textContent = new Date().getFullYear();
   }
 
+  /**
+   * About facts: travel counts from the travel site's data.
+   * The numbers in index.html stay as the fallback.
+   */
   const countriesEl = select("#countries-traveled");
   const statesEl = select("#us-states-visited");
   if (countriesEl || statesEl) {
